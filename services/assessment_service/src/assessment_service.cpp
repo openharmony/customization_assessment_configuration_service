@@ -353,6 +353,12 @@ bool AssessmentService::CheckBeginPreconditions(const sptr<IRemoteObject> &token
         return false;
     }
     TAG_LOGD(AAFwkTag::ASSESSMENT, "check params success");
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED);
+        return false;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -381,6 +387,12 @@ bool AssessmentService::CheckEndPreconditionsLocked(const sptr<IRemoteObject> &t
         return false;
     }
     TAG_LOGD(AAFwkTag::ASSESSMENT, "check params success");
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED);
+        return false;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -509,6 +521,12 @@ ErrCode AssessmentService::IsActive(bool &isActive, int32_t &errCode)
 {
     TAG_LOGI(AAFwkTag::ASSESSMENT, "IsActive called");
     errCode = ERR_OK;
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED);
+        return false;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -531,6 +549,12 @@ ErrCode AssessmentService::GetConfiguration(
 {
     TAG_LOGI(AAFwkTag::ASSESSMENT, "GetConfiguration called");
     errCode = ERR_OK;
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED);
+        return false;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);

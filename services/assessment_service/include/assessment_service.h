@@ -189,6 +189,12 @@ private:
     };
 
     sptr<OHOS::IRemoteObject::DeathRecipient> examDeathRecipient_;
+
+    #ifndef ROSEN_EMULATOR
+    bool is_emulator = true;
+    #else
+    bool is_emulator = false;
+    #endif
 };
 } // namespace AAFwk
 } // namespace OHOS
