@@ -190,7 +190,7 @@ private:
 
     sptr<OHOS::IRemoteObject::DeathRecipient> examDeathRecipient_;
 
-    #ifndef ROSEN_EMULATOR
+    #ifdef ASSESSMENT_SERVICE_EMULATOR
     bool is_emulator = true;
     #else
     bool is_emulator = false;
