@@ -991,9 +991,8 @@ ErrCode AssessmentService::EnterKioskModeLockedUnsafe()
     }
     TAG_LOGI(AAFwkTag::ASSESSMENT, "assessment RestrictAncoApp successfully");
     
-    bool retHoldScreenRunning = HoldScreenRunning();
     bool retRestrictScreenOff = RestrictScreenOff(true);
-    if (!retHoldScreenRunning || !retRestrictScreenOff) {
+    if (!retRestrictScreenOff) {
         TAG_LOGW(AAFwkTag::ASSESSMENT, "Enter assessment retRestrictScreenOff failed");
         EnterExamParam params = BuildEnterExamParamLockUnsafe();
         AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_LOCK_SCREENOFF_FAILED);
@@ -1024,9 +1023,6 @@ ErrCode AssessmentService::EnterKioskModeLockedUnsafe()
 
 ErrCode AssessmentService::ExitKioskModeLockedUnsafe()
 {
-    if (powerRunningLocker_ != nullptr) {
-        powerRunningLocker_->UnLock();
-    }
     bool retRestrictScreenOff = RestrictScreenOff(false);
     if (!retRestrictScreenOff) {
         TAG_LOGW(AAFwkTag::ASSESSMENT, "Exit assessment RestrictScreenOff fail");
@@ -1180,17 +1176,7 @@ void AssessmentService::AncoStateChangeCallback(const char *key, const char *val
     bool isAncoStateKey = (strcmp(key, PARAM_ANCO_STATE) == 0);
     bool isAncoActive = (strcmp(value, "0") == 0);
     if (service->isWaittingAncoActive_ && isAncoStateKey && isAncoActive) {
-        int ret = system::SetParameter(PARAM_ASSESSMENT_IS_ACTIVE, service->isActive_ ? "true" : "false");
-        if (ret != 0) {
-            if (service->isActive_) {
-                EnterExamParam params = service->BuildEnterExamParamLockUnsafe();
-                AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_SAVE_SYSPARAM_FAIL);
-            } else {
-                ExitExamParam params = service->BuildExitExamParamLockUnsafe();
-                AssessmentEventPublisher::PublishExitExamModeEvent(
-                    params, TRACE_ERR_REASON_RESET_SYSPARAM_FAIL, TRACE_ERR_REASON_RESET_SYSPARAM_FAIL);
-            }
-        }
+        system::SetParameter(PARAM_ASSESSMENT_IS_ACTIVE, service->isActive_ ? "true" : "false");
         service->isWaittingAncoActive_ = false;
     }
 }
@@ -1275,22 +1261,22 @@ void AssessmentService::BeginDialogSystemError(const std::string &ticket)
     TAG_LOGI(AAFwkTag::ASSESSMENT, "BeginDialogSystemError called");
 }
 
-bool AssessmentService::HoldScreenRunning()
-{
-    auto &powerClient = PowerMgr::PowerMgrClient::GetInstance();
-    powerRunningLocker_ = powerClient.CreateRunningLock(
-        "AssessmentRequest", PowerMgr::RunningLockType::RUNNINGLOCK_SCREEN);
-    if (powerRunningLocker_ == nullptr) {
-        return false;
-    }
-    powerRunningLocker_->Lock();
-    bool isHolding = powerRunningLocker_->IsUsed();
-    return isHolding;
-}
-
 bool AssessmentService::RestrictScreenOff(bool enable)
 {
     auto &powerClient = PowerMgr::PowerMgrClient::GetInstance();
+    ErrCode powerRunningCode = ERR_OK;
+    if (enable) {
+        powerRunningLocker_ = powerClient.CreateRunningLock(
+            "AssessmentRequest", PowerMgr::RunningLockType::RUNNINGLOCK_SCREEN);
+        powerRunningCode = powerRunningLocker_->Lock();
+    } else if (powerRunningLocker_ != nullptr) {
+        powerRunningCode = powerRunningLocker_->UnLock();
+        powerRunningLocker_ = nullptr;
+    }
+    if (powerRunningCode != ERR_OK) {
+        return false;
+    }
+
     PowerMgr::PowerErrors powerError = powerClient.SetInterfaceCallFilteringStrategy(enable ?
         PowerMgr::InterfaceCallFilteringStrategy::SUSPEND_DEVICE_FILTERING :
         PowerMgr::InterfaceCallFilteringStrategy::SUSPEND_DEVICE_NOT_FILTERING);

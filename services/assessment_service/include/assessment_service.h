@@ -135,7 +135,6 @@ private:
     void CheckAndHandleSaIdleLockedUnsafe(int32_t delta);
     void BeginDialogSystemError(const std::string &ticket);
     std::shared_ptr<PowerMgr::RunningLock> powerRunningLocker_;
-    bool HoldScreenRunning();
     bool RestrictScreenOff(bool enable);
     std::vector<std::string> GetFinalAppList();
     void CleanAndResetKioskStatus();
