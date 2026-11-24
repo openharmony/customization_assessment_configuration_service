@@ -52,7 +52,6 @@ namespace OHOS {
 namespace AAFwk {
 namespace {
 const char* const PARAM_ASSESSMENT_IS_ACTIVE = "persist.assessment.is_active";
-const char* const NON_PERSIST_ASSESSMENT_IS_ACTIVE = "sys.assessment.is_active";
 const char* const PARAM_ANCO_STATE = "anco_state";
 const uint64_t MILLISECONDS_UNIT = 1000;
 const uint64_t DEFAULT_TIME_SLICE_INTERVAL = 5 * MILLISECONDS_UNIT;
@@ -75,6 +74,8 @@ const std::string SYSTEM_UI_ABILITY_NAME = "AssessmentServiceDialogAbility";
 // but stays correct on products that ship it as a separate bundle.
 const std::vector<std::string> PRESET_KIOSK_BUNDLE_LIST = {
     "com.ohos.calllogability",
+    "com.ohos.contacts",
+    "com.ohos.mms",
     "com.ohos.contactsdataability",
     "com.ohos.formrenderservice"
 };
@@ -171,7 +172,12 @@ bool AssessmentService::Init()
         TAG_LOGE(AAFwkTag::DEFAULT, "EnvChecker init incomplete, some env checks will be skipped");
     }
     this->processController_.SetEnvAnomalyCallback([this]() {
-        this->OnExternalScreenConnected();
+        if (this->eventHandler_ == nullptr) {
+            return;
+        }
+        this->eventHandler_->PostTask([this]() {
+            this->OnExternalScreenConnected();
+        });
     });
     if (!this->processController_.Init()) {
         TAG_LOGE(AAFwkTag::DEFAULT, "ProcessController init incomplete, call restriction will be skipped");
@@ -237,36 +243,35 @@ void AssessmentService::LoadState()
         CleanAndResetKioskStatus();
     }
     system::SetParameter(PARAM_ASSESSMENT_IS_ACTIVE, "false");
-    system::SetParameter(NON_PERSIST_ASSESSMENT_IS_ACTIVE, "false");
 }
 
-void AssessmentService::SaveState()
+bool AssessmentService::SaveState()
 {
     bool updataSuccess = UpdateState();
     if (!updataSuccess) {
         EnterExamParam params = BuildEnterExamParamLockUnsafe();
         AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_SAVE_SYSPARAM_FAIL);
-        TAG_LOGE(AAFwkTag::ASSESSMENT, "set paramter fail");
-    } else {
-        TAG_LOGD(AAFwkTag::ASSESSMENT, "set paramter success");
+        TAG_LOGW(AAFwkTag::ASSESSMENT, "set parameter fail");
+        return false;
     }
-    system::SetParameter(NON_PERSIST_ASSESSMENT_IS_ACTIVE, isActive_ ? "true" : "false");
+    TAG_LOGD(AAFwkTag::ASSESSMENT, "set parameter success");
     TAG_LOGD(AAFwkTag::DEFAULT, "State saved");
+    return true;
 }
 
-void AssessmentService::ClearState()
+bool AssessmentService::ClearState()
 {
     bool updataSuccess = UpdateState();
     if (!updataSuccess) {
         ExitExamParam params = BuildExitExamParamLockUnsafe();
         AssessmentEventPublisher::PublishExitExamModeEvent(
             params, TRACE_ERR_REASON_RESET_SYSPARAM_FAIL, TRACE_ERR_REASON_RESET_SYSPARAM_FAIL);
-        TAG_LOGD(AAFwkTag::ASSESSMENT, "reset paramter fail");
-    } else {
-        TAG_LOGD(AAFwkTag::ASSESSMENT, "reset paramter success");
+        TAG_LOGW(AAFwkTag::ASSESSMENT, "reset parameter fail");
+        return false;
     }
-    system::SetParameter(NON_PERSIST_ASSESSMENT_IS_ACTIVE, "false");
+    TAG_LOGD(AAFwkTag::ASSESSMENT, "reset parameter success");
     TAG_LOGD(AAFwkTag::DEFAULT, "State cleared");
+    return true;
 }
 
 bool AssessmentService::UpdateState()
@@ -460,6 +465,8 @@ ErrCode AssessmentService::Begin(const sptr<IRemoteObject> &token,
         if (invokeRet == ERR_OK) {
             return ERR_OK;
         }
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_INTERNAL_ERROR);
+        return ERR_OK;
     }
 
     ConfirmationBeginLockedUnsafe();
@@ -507,11 +514,14 @@ ErrCode AssessmentService::End(const sptr<IRemoteObject> &token, int32_t &errCod
     if (caller != nullptr) {
         CallbackManager::GetInstance().OnEnd(caller);
     }
+    bool clearStateRet = ClearState();
     ExitExamParam params = BuildExitExamParamLockUnsafe();
     AssessmentEventPublisher::PublishExitExamModeEvent(
         params, TRACE_EXIT_REASON_USER_INITIATED_EXIT, TRACE_ERR_REASON_NO_ERROR);
     CleanupCurrentSession();
-    ClearState();
+    if (!clearStateRet) {
+        return ERR_OK;
+    }
     errCode = ERR_OK;
     TAG_LOGI(AAFwkTag::ASSESSMENT, "End over");
     return ERR_OK;
@@ -566,8 +576,10 @@ ErrCode AssessmentService::GetConfiguration(
 
     std::unique_lock<std::mutex> lock(this->mutexSa_);
     RemarkSaIdleLockedUnsafe();
-    duration = currentConfig_.duration;
-    allowedApps = currentConfig_.allowedApps;
+    if (isActive_) {
+        duration = currentConfig_.duration;
+        allowedApps = currentConfig_.allowedApps;
+    }
     return ERR_OK;
 }
 
@@ -933,13 +945,14 @@ void AssessmentService::ConfirmationBeginLockedUnsafe()
         std::chrono::duration_cast<std::chrono::milliseconds>(pt.time_since_epoch()).count());
     isActive_ = true;
     examStatus_ = AssessmentExamStatus::ACTIVE;
-    SaveState();
+    bool saveStateRet = SaveState();
     callback_->AddDeathRecipient(examDeathRecipient_);
     CallbackManager::GetInstance().OnBegin(callerToken_,
         static_cast<int32_t>(AssessmentErrorCode::OK),
         AssessmentErrCodeToErrMsg(AssessmentErrorCode::OK));
-    // Every sub-item of Activate() is fatal, so reaching this point means they all
-    // succeeded: a failure was already published where it happened and returned.
+    if (!saveStateRet) {
+        return;
+    }
     EnterExamParam params = BuildEnterExamParamLockUnsafe();
     AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_NO_ERROR);
     TAG_LOGI(AAFwkTag::ASSESSMENT, "Exam start, duration: %{public}d", currentConfig_.duration);
@@ -1217,7 +1230,7 @@ void AssessmentService::OnExternalScreenConnected()
     // Re-run the very same judgement used before the assessment started, so the
     // "screen count <= 1" exemption for devices without a built-in screen
     // applies to hotplug as well.
-    if (!this->envChecker_.IsMultiScreen()) {
+    if (!this->processController_.IsMultiScreen()) {
         TAG_LOGI(AAFwkTag::ASSESSMENT, "screen connected but still not multi-screen, keep assessment");
         return;
     }
