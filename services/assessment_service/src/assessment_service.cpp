@@ -151,6 +151,10 @@ bool AssessmentService::Init()
         TAG_LOGE(AAFwkTag::DEFAULT, "null eventHandler_");
         return false;
     }
+    WatchParameter(
+        PARAM_ANCO_STATE,
+        AncoStateChangeCallback,
+        this);
     LoadState();
 
     if (!SubscribeCommonEvent()) {
@@ -187,10 +191,6 @@ bool AssessmentService::Init()
     this->thread_ = std::thread([this]() {
         this->DoLoop();
     });
-    WatchParameter(
-        PARAM_ANCO_STATE,
-        AncoStateChangeCallback,
-        this);
     return true;
 }
 
@@ -242,7 +242,7 @@ void AssessmentService::LoadState()
         TAG_LOGI(AAFwkTag::ASSESSMENT, "need reset state");
         CleanAndResetKioskStatus();
     }
-    system::SetParameter(PARAM_ASSESSMENT_IS_ACTIVE, "false");
+    ClearState();
 }
 
 bool AssessmentService::SaveState()
