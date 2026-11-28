@@ -48,7 +48,7 @@ protected:
  */
 HWTEST_F(AssessmentServiceAppStateTest, OnForegroundApplicationChanged, TestSize.Level1)
 {
-    auto func = [](const std::string &) {};
+    auto func = [](const std::string &, int32_t) {};
     AssessmentServiceAppStateCb cb(func);
     AppExecFwk::AppStateData data;
     EXPECT_NO_FATAL_FAILURE(cb.OnForegroundApplicationChanged(data));
@@ -61,7 +61,7 @@ HWTEST_F(AssessmentServiceAppStateTest, OnForegroundApplicationChanged, TestSize
  */
 HWTEST_F(AssessmentServiceAppStateTest, OnApplicationStateChanged, TestSize.Level1)
 {
-    auto func = [](const std::string &) {};
+    auto func = [](const std::string &, int32_t) {};
     AssessmentServiceAppStateCb cb(func);
     AppExecFwk::AppStateData data;
     EXPECT_NO_FATAL_FAILURE(cb.OnApplicationStateChanged(data));
@@ -74,7 +74,7 @@ HWTEST_F(AssessmentServiceAppStateTest, OnApplicationStateChanged, TestSize.Leve
  */
 HWTEST_F(AssessmentServiceAppStateTest, OnProcessDied, TestSize.Level1)
 {
-    auto func = [](const std::string &) {};
+    auto func = [](const std::string &, int32_t) {};
     AssessmentServiceAppStateCb cb(func);
     AppExecFwk::ProcessData data;
     EXPECT_NO_FATAL_FAILURE(cb.OnProcessDied(data));

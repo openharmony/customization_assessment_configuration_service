@@ -354,10 +354,11 @@ HWTEST_F(AssessmentServiceTest, Quit, TestSize.Level1)
 HWTEST_F(AssessmentServiceTest, AppDieHandle, TestSize.Level1)
 {
     std::string bundleName = "com.test.demo";
+    int32_t pid = 0;
     AssessmentService service;
-    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName));
+    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName, pid));
     service.isActive_ = true;
-    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName));
+    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName, pid));
 }
 
 /**
@@ -368,11 +369,12 @@ HWTEST_F(AssessmentServiceTest, AppDieHandle, TestSize.Level1)
 HWTEST_F(AssessmentServiceTest, AppDieHandle02, TestSize.Level1)
 {
     std::string bundleName = "com.test.demo";
+    int32_t pid = 0;
     AssessmentService service;
     service.isActive_ = true;
     service.bundleName_ = bundleName;
     service.callerToken_ = CreateMockToken();
-    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName));
+    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName, pid));
 }
 
 /**
@@ -383,10 +385,11 @@ HWTEST_F(AssessmentServiceTest, AppDieHandle02, TestSize.Level1)
 HWTEST_F(AssessmentServiceTest, AppDieHandle03, TestSize.Level1)
 {
     std::string bundleName = "com.test.demo";
+    int32_t pid = 0;
     AssessmentService service;
     service.isActive_ = true;
     service.bundleName_ = bundleName;
-    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName));
+    EXPECT_NO_FATAL_FAILURE(service.AppDieHandle(bundleName, pid));
 }
 
 /**
