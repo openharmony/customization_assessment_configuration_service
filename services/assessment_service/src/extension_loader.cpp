@@ -76,6 +76,12 @@ bool ExtensionLoader::InitExtensionLoader()
             dlerror());
     }
 
+    fetchWaiverAppListFunc_ = reinterpret_cast<FETCH_WAIVER_APP_LIST_FUNC>(dlsym(handle_, "FetchWaiverAppList"));
+    if (fetchWaiverAppListFunc_ == nullptr) {
+        TAG_LOGW(AAFwkTag::DEFAULT, "dlsym FetchWaiverAppList failed: %{private}s, process control will be skipped",
+            dlerror());
+    }
+
     TAG_LOGI(AAFwkTag::DEFAULT, "extension loader init success");
     return true;
 }
@@ -197,6 +203,29 @@ bool ExtensionLoader::InvokeDeactivateAll(std::string &failReason)
     bool ret = deactivateFunc(failReason);
     if (!ret) {
         TAG_LOGE(AAFwkTag::DEFAULT, "DeactivateAll failed, reason : %{public}s", failReason.c_str());
+    }
+    return ret;
+}
+
+bool ExtensionLoader::InvokeFetchWaiverAppList(std::vector<std::string> &allowedApps)
+{
+    FETCH_WAIVER_APP_LIST_FUNC fetchWaiverAppListFunc = nullptr;
+    DegradedCallback degradedCb = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        fetchWaiverAppListFunc = fetchWaiverAppListFunc_;
+        degradedCb = degradedCallback_;
+    }
+    if (fetchWaiverAppListFunc == nullptr) {
+        TAG_LOGW(AAFwkTag::DEFAULT, "FetchWaiverAppList func is null, degrade");
+        if (degradedCb) {
+            degradedCb(soPath_, "FetchWaiverAppList");
+        }
+        return true; // default pass
+    }
+    bool ret = fetchWaiverAppListFunc(allowedApps);
+    if (!ret) {
+        TAG_LOGE(AAFwkTag::DEFAULT, "FetchWaiverAppList failed");
     }
     return ret;
 }

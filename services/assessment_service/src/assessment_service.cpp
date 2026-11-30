@@ -1303,6 +1303,11 @@ std::vector<std::string> AssessmentService::GetFinalAppList()
         result.push_back(inputName);
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment fetch ime default: %{public}s", inputName.c_str());
     }
+
+    std::vector<std::string> extAppList;
+    envChecker_.FetchWaiverAppList(extAppList);
+    result.insert(result.end(), extAppList.begin(), extAppList.end());
+
     TAG_LOGI(AAFwkTag::ASSESSMENT, "assessment kiosk whitelist size: %{public}zu", result.size());
     return result;
 }

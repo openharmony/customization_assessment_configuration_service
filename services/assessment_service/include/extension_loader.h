@@ -83,6 +83,7 @@ public:
 
     typedef bool (*DEACTIVATE_ALL_FUNC)(std::string &failReason);
 
+    typedef bool (*FETCH_WAIVER_APP_LIST_FUNC)(std::vector<std::string> &allowedApps);
     /**
      * @brief Load the shared library and resolve symbols.
      *
@@ -136,6 +137,8 @@ public:
      */
     bool InvokeDeactivateAll(std::string &failReason);
 
+    bool InvokeFetchWaiverAppList(std::vector<std::string> &allowedApps);
+
     /**
      * @brief Check whether the loader is in degraded mode.
      * @return true if the CheckAll symbol could not be resolved.
@@ -162,6 +165,7 @@ private:
     RESTRICT_ANCO_APP_FUNC restrictAncoAppFunc = nullptr;
     ACTIVATE_ALL_FUNC activateAllFunc_ = nullptr;
     DEACTIVATE_ALL_FUNC deactivateAllFunc_ = nullptr;
+    FETCH_WAIVER_APP_LIST_FUNC fetchWaiverAppListFunc_ = nullptr;
 };
 
 } // namespace AAFwk

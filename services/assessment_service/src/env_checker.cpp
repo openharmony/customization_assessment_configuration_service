@@ -106,6 +106,11 @@ bool EnvChecker::RestrictAncoApp()
     return loader_->InvokeRestrictAncoApp();
 }
 
+bool EnvChecker::FetchWaiverAppList(std::vector<std::string> &allowedApps)
+{
+    return loader_->InvokeFetchWaiverAppList(allowedApps);
+}
+
 bool EnvChecker::IsScreenRecording()
 {
     auto *monitor = Media::ScreenCaptureMonitor::GetInstance();
