@@ -20,7 +20,7 @@
 namespace OHOS {
 namespace AAFwk {
 
-using AssessmentAppStateFunc = std::function<void(const std::string&)>;
+using AssessmentAppStateFunc = std::function<void(const std::string&, int32_t)>;
 
 class AssessmentServiceAppStateCb : public AppExecFwk::ApplicationStateObserverStub {
 public:

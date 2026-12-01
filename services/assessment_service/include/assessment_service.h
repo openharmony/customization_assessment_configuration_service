@@ -128,7 +128,7 @@ private:
     void TimeoutLockedUnsafe();
     ErrCode EnterKioskModeLockedUnsafe();
     ErrCode ExitKioskModeLockedUnsafe();
-    void AppDieHandle(const std::string &bundleName);
+    void AppDieHandle(const std::string &bundleName, int32_t pid);
     void AppDieLockedUnsafe();
     void EnvAnomalyLockedUnsafe();
     void RemarkSaIdleLockedUnsafe();
@@ -154,6 +154,7 @@ private:
     std::string ticket_;
     std::string bundleName_;
     int32_t callingUid_ = 0;
+    int32_t callingPid_ = 0;
     uint64_t accumulateIdleTime_ = 0;
     // Result of the environment check that the current session was admitted with.
     // Cached instead of re-running the check when the trace event is built, so the

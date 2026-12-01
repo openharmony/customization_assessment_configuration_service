@@ -196,9 +196,10 @@ bool AssessmentService::Init()
 
 bool AssessmentService::InitSubsystems()
 {
-    appStateObserver_ = new (std::nothrow) AAFwk::AssessmentServiceAppStateCb([this](const std::string &bundleName) {
+    appStateObserver_ = new (std::nothrow) AAFwk::AssessmentServiceAppStateCb(
+        [this](const std::string &bundleName, int32_t pid) {
         TAG_LOGE(AAFwkTag::DEFAULT, "AssessmentServiceAppStateCb cb: %{public}s", bundleName.c_str());
-        this->AppDieHandle(bundleName);
+        this->AppDieHandle(bundleName, pid);
     });
     if (appStateObserver_ == nullptr) {
         TAG_LOGE(AAFwkTag::DEFAULT, "AssessmentServiceAppStateCb allocation failed");
@@ -305,6 +306,7 @@ void AssessmentService::ConfigCurrentSession(const sptr<IRemoteObject> &token, u
     isActive_ = false;
     examStatus_ = AssessmentExamStatus::CONFIRMING;
     callingUid_ = IPCSkeleton::GetCallingUid();
+    callingPid_ = IPCSkeleton::GetCallingPid();
 }
 
 void AssessmentService::CleanupCurrentSession()
@@ -338,6 +340,7 @@ void AssessmentService::CleanupCurrentSession()
     bundleName_ = "";
     endpointCheckPoint_ = 0;
     callingUid_ = 0;
+    callingPid_ = 0;
     envCheckResult_ = false;
     powerRunningLocker_ = nullptr;
 }
@@ -1059,17 +1062,18 @@ ErrCode AssessmentService::ExitKioskModeLockedUnsafe()
     return ERR_OK;
 }
 
-void AssessmentService::AppDieHandle(const std::string &bundleName)
+void AssessmentService::AppDieHandle(const std::string &bundleName, int32_t pid)
 {
     std::unique_lock<std::mutex> lock(this->mutexSa_);
     if (!isActive_) {
         return;
     }
-    if (bundleName_ != bundleName) {
+    if (bundleName_ != bundleName || callingPid_ != pid) {
         return;
     }
     AppDieLockedUnsafe();
-    TAG_LOGI(AAFwkTag::ASSESSMENT, "assement clear app: %{public}s for app died", bundleName.c_str());
+    TAG_LOGI(AAFwkTag::ASSESSMENT, "assement clear app: %{public}s for app died, pid: %{public}d",
+        bundleName.c_str(), pid);
 }
 
 void AssessmentService::AppDieLockedUnsafe()

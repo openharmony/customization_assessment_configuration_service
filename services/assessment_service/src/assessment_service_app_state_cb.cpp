@@ -29,9 +29,9 @@ void AssessmentServiceAppStateCb::OnApplicationStateChanged(const AppExecFwk::Ap
 
 void AssessmentServiceAppStateCb::OnProcessDied(const AppExecFwk::ProcessData &processData)
 {
-    TAG_LOGD(AAFwkTag::DEFAULT, "==== APP Process Died ====");
-    TAG_LOGD(AAFwkTag::DEFAULT, "bundleName: %{public}s", processData.bundleName.c_str());
-    this->func_(processData.bundleName);
+    TAG_LOGD(AAFwkTag::DEFAULT, "APP Process Died, bundleName: %{public}s, %{public}d",
+        processData.bundleName.c_str(), processData.pid);
+    this->func_(processData.bundleName, processData.pid);
 }
 }
 }
