@@ -65,6 +65,9 @@ ohos_shared_library("assessment_configuration_service") {
   sources = assessment_sources
 
   defines = [ "AMS_LOG_TAG = \"AssessmentService\"" ]
+  if (is_emulator) {
+    defines += ["ASSESSMENT_SERVICE_EMULATOR"]
+  }
 
   deps = [
     "${assessment_innerkits_path}/assessment_service:assessment_manager",

@@ -151,6 +151,10 @@ bool AssessmentService::Init()
         TAG_LOGE(AAFwkTag::DEFAULT, "null eventHandler_");
         return false;
     }
+    WatchParameter(
+        PARAM_ANCO_STATE,
+        AncoStateChangeCallback,
+        this);
     LoadState();
 
     if (!SubscribeCommonEvent()) {
@@ -187,10 +191,6 @@ bool AssessmentService::Init()
     this->thread_ = std::thread([this]() {
         this->DoLoop();
     });
-    WatchParameter(
-        PARAM_ANCO_STATE,
-        AncoStateChangeCallback,
-        this);
     return true;
 }
 
@@ -243,7 +243,7 @@ void AssessmentService::LoadState()
         TAG_LOGI(AAFwkTag::ASSESSMENT, "need reset state");
         CleanAndResetKioskStatus();
     }
-    system::SetParameter(PARAM_ASSESSMENT_IS_ACTIVE, "false");
+    ClearState();
 }
 
 bool AssessmentService::SaveState()
@@ -360,6 +360,12 @@ bool AssessmentService::CheckBeginPreconditions(const sptr<IRemoteObject> &token
         return false;
     }
     TAG_LOGD(AAFwkTag::ASSESSMENT, "check params success");
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED);
+        return false;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -388,6 +394,13 @@ bool AssessmentService::CheckEndPreconditionsLocked(const sptr<IRemoteObject> &t
         return false;
     }
     TAG_LOGD(AAFwkTag::ASSESSMENT, "check params success");
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        AssessmentEventPublisher::PublishExitExamModeEvent(
+            params, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED, TRACE_ERR_REASON_DEVICE_NOT_SUPPORTED);
+        return false;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -518,6 +531,11 @@ ErrCode AssessmentService::IsActive(bool &isActive, int32_t &errCode)
 {
     TAG_LOGI(AAFwkTag::ASSESSMENT, "IsActive called");
     errCode = ERR_OK;
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        return ERR_OK;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -540,6 +558,11 @@ ErrCode AssessmentService::GetConfiguration(
 {
     TAG_LOGI(AAFwkTag::ASSESSMENT, "GetConfiguration called");
     errCode = ERR_OK;
+    if (is_emulator) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT, "The capability is not support on the emulator at this time");
+        errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT_EMULATOR);
+        return ERR_OK;
+    }
     if (!AssessmentServiceUtils::CheckDeviceTypeSupported()) {
         TAG_LOGE(AAFwkTag::ASSESSMENT, "assessment device not supported");
         errCode = static_cast<int32_t>(AssessmentApiErrCode::ERR_CAPABILITY_NOT_SUPPORT);
@@ -981,9 +1004,8 @@ ErrCode AssessmentService::EnterKioskModeLockedUnsafe()
     }
     TAG_LOGI(AAFwkTag::ASSESSMENT, "assessment RestrictAncoApp successfully");
     
-    bool retHoldScreenRunning = HoldScreenRunning();
     bool retRestrictScreenOff = RestrictScreenOff(true);
-    if (!retHoldScreenRunning || !retRestrictScreenOff) {
+    if (!retRestrictScreenOff) {
         TAG_LOGW(AAFwkTag::ASSESSMENT, "Enter assessment retRestrictScreenOff failed");
         EnterExamParam params = BuildEnterExamParamLockUnsafe();
         AssessmentEventPublisher::PublishEnterExamModeEvent(params, TRACE_ERR_REASON_LOCK_SCREENOFF_FAILED);
@@ -1014,9 +1036,6 @@ ErrCode AssessmentService::EnterKioskModeLockedUnsafe()
 
 ErrCode AssessmentService::ExitKioskModeLockedUnsafe()
 {
-    if (powerRunningLocker_ != nullptr) {
-        powerRunningLocker_->UnLock();
-    }
     bool retRestrictScreenOff = RestrictScreenOff(false);
     if (!retRestrictScreenOff) {
         TAG_LOGW(AAFwkTag::ASSESSMENT, "Exit assessment RestrictScreenOff fail");
@@ -1256,22 +1275,22 @@ void AssessmentService::BeginDialogSystemError(const std::string &ticket)
     TAG_LOGI(AAFwkTag::ASSESSMENT, "BeginDialogSystemError called");
 }
 
-bool AssessmentService::HoldScreenRunning()
-{
-    auto &powerClient = PowerMgr::PowerMgrClient::GetInstance();
-    powerRunningLocker_ = powerClient.CreateRunningLock(
-        "AssessmentRequest", PowerMgr::RunningLockType::RUNNINGLOCK_SCREEN);
-    if (powerRunningLocker_ == nullptr) {
-        return false;
-    }
-    powerRunningLocker_->Lock();
-    bool isHolding = powerRunningLocker_->IsUsed();
-    return isHolding;
-}
-
 bool AssessmentService::RestrictScreenOff(bool enable)
 {
     auto &powerClient = PowerMgr::PowerMgrClient::GetInstance();
+    ErrCode powerRunningCode = ERR_OK;
+    if (enable) {
+        powerRunningLocker_ = powerClient.CreateRunningLock(
+            "AssessmentRequest", PowerMgr::RunningLockType::RUNNINGLOCK_SCREEN);
+        powerRunningCode = powerRunningLocker_->Lock();
+    } else if (powerRunningLocker_ != nullptr) {
+        powerRunningCode = powerRunningLocker_->UnLock();
+        powerRunningLocker_ = nullptr;
+    }
+    if (powerRunningCode != ERR_OK) {
+        return false;
+    }
+
     PowerMgr::PowerErrors powerError = powerClient.SetInterfaceCallFilteringStrategy(enable ?
         PowerMgr::InterfaceCallFilteringStrategy::SUSPEND_DEVICE_FILTERING :
         PowerMgr::InterfaceCallFilteringStrategy::SUSPEND_DEVICE_NOT_FILTERING);
