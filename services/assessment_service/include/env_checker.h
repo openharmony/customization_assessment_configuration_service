@@ -114,6 +114,8 @@ public:
      */
     bool RestrictAncoApp();
 
+    bool FetchWaiverAppList(std::vector<std::string> &allowedApps);
+
 private:
     bool InitCallManager();
     bool IsScreenRecording();
