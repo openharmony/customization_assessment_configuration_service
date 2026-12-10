@@ -151,12 +151,7 @@ bool AssessmentService::Init()
         TAG_LOGE(AAFwkTag::DEFAULT, "null eventHandler_");
         return false;
     }
-    WatchParameter(
-        PARAM_ANCO_STATE,
-        AncoStateChangeCallback,
-        this);
     LoadState();
-
     if (!SubscribeCommonEvent()) {
         TAG_LOGE(AAFwkTag::DEFAULT, "assessment subscribe fail");
         return false;
@@ -186,6 +181,12 @@ bool AssessmentService::Init()
     if (!this->processController_.Init()) {
         TAG_LOGE(AAFwkTag::DEFAULT, "ProcessController init incomplete, call restriction will be skipped");
     }
+    
+    WatchParameter(
+        PARAM_ANCO_STATE,
+        AncoStateChangeCallback,
+        this);
+    UpdateState();
 
     this->running_ = true;
     this->thread_ = std::thread([this]() {
