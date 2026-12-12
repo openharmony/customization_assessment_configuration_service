@@ -24,7 +24,7 @@
 namespace OHOS {
 namespace AbilityRuntime {
 namespace {
-    constexpr uint32_t MAX_ALLOWED_APPS_COUNT = 10;
+    constexpr uint32_t MAX_ALLOWED_APPS_COUNT = 20;
     const char* CLASS_NAME_ASSESSMENTCONFIG = "@ohos.customization.assessment.assessment.AssessmentConfigInner";
 } // namespace
 
