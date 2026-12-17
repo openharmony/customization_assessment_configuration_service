@@ -32,6 +32,40 @@
 namespace OHOS {
 namespace AAFwk {
 
+static bool SecureRandomBytes(void* buf, size_t len)
+{
+    auto* p = static_cast<unsigned char*>(buf);
+    size_t done = 0;
+    while (done < len) {
+        ssize_t n = getrandom(p + done, len - done, 0);
+        if (n < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return false;
+        }
+        done += static_cast<size_t>(n);
+    }
+    return true;
+}
+
+static bool SecureRandomBelow(size_t* out, size_t n)
+{
+    if (n == 0) {
+        return false;
+    }
+    const uint64_t range = uint64_t{1} << 32;
+    const uint64_t limit = range - range % n;
+    uint32_t r;
+    do {
+        if (!SecureRandomBytes(&r, sizeof(r))) {
+            return false;
+        }
+    } while (r >= limit);
+    *out = r % n;
+    return true;
+}
+
 std::string AssessmentServiceUtils::GenerateRandomString(size_t length)
 {
     const std::string chars =
@@ -39,15 +73,16 @@ std::string AssessmentServiceUtils::GenerateRandomString(size_t length)
         "abcdefghijklmnopqrstuvwxyz"
         "0123456789";
 
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::uniform_int_distribution<> dis(0, chars.size() - 1);
-
     std::string result;
     result.reserve(length);
 
     for (size_t i = 0; i < length; i++) {
-        result += chars[dis(gen)];
+        size_t idx = 0;
+        if (!SecureRandomBelow(&idx, chars.size())) {
+            return result;
+        }
+        char c = chars[idx];
+        result += c;
     }
 
     return result;
