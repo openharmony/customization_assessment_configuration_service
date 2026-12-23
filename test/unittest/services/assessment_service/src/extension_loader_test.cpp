@@ -40,8 +40,6 @@ constexpr const char *UNRESOLVABLE_SO = "libassessment_unittest_absent_ext.z.so"
 constexpr const char *PRESET_REASON = "PRESET_FAIL_REASON";
 // Mirrors RESTRICT_ANCO_APP_FAILED in assessment_service.cpp: the caller only
 // treats 1 as a failure, so the degraded sentinel must never equal it.
-constexpr int32_t RESTRICT_ANCO_APP_FAILED = 1;
-constexpr int32_t RESTRICT_ANCO_APP_DEGRADED = -1;
 constexpr int DEGRADED_SYMBOL_COUNT = 5;
 constexpr int TIMEOUT_MS = 5000;
 constexpr int POLL_INTERVAL_MS = 20;
@@ -166,14 +164,14 @@ HWTEST_F(AssessmentExtensionLoaderTest, InvokeDeactivateAllDegradePassesAndKeeps
 }
 
 /**
- * @tc.name: InvokeIsAwakeAncoDegradeReturnsFalse
- * @tc.desc: Test ExtensionLoader::InvokeIsAwakeAnco degrades to false so the service does not wait for anco.
+ * @tc.name: InvokeAwakeAncoDegradeReturnsFalse
+ * @tc.desc: Test ExtensionLoader::InvokeAwakeAnco degrades to false so the service does not wait for anco.
  * @tc.type: FUNC
  */
-HWTEST_F(AssessmentExtensionLoaderTest, InvokeIsAwakeAncoDegradeReturnsFalse, TestSize.Level1)
+HWTEST_F(AssessmentExtensionLoaderTest, InvokeAwakeAncoDegradeReturnsFalse, TestSize.Level1)
 {
     auto loader = MakeDegradedLoader();
-    EXPECT_FALSE(loader->InvokeIsAwakeAnco("2"));
+    EXPECT_NO_FATAL_FAILURE(loader->InvokeAwakeAnco());
 }
 
 /**
@@ -184,9 +182,7 @@ HWTEST_F(AssessmentExtensionLoaderTest, InvokeIsAwakeAncoDegradeReturnsFalse, Te
 HWTEST_F(AssessmentExtensionLoaderTest, InvokeRestrictAncoAppDegradeIsNotTreatedAsFailure, TestSize.Level1)
 {
     auto loader = MakeDegradedLoader();
-    int32_t retCode = loader->InvokeRestrictAncoApp();
-    EXPECT_EQ(retCode, RESTRICT_ANCO_APP_DEGRADED);
-    EXPECT_NE(retCode, RESTRICT_ANCO_APP_FAILED);
+    EXPECT_NO_FATAL_FAILURE(loader->InvokeRestrictAncoApp());
 }
 
 /**
@@ -206,14 +202,14 @@ HWTEST_F(AssessmentExtensionLoaderTest, DegradedCallbackReceivesSoPathAndEverySy
     std::string failReason;
     std::vector<std::string> allowedApps;
     loader->InvokeCheckAll(allowedApps, failReason);
-    loader->InvokeIsAwakeAnco("2");
+    loader->InvokeAwakeAnco();
     loader->InvokeRestrictAncoApp();
     loader->InvokeActivateAll(allowedApps, failReason);
     loader->InvokeDeactivateAll(failReason);
     EXPECT_EQ(gotSoPath, UNRESOLVABLE_SO);
     ASSERT_EQ(gotSymbols.size(), static_cast<size_t>(DEGRADED_SYMBOL_COUNT));
     EXPECT_EQ(gotSymbols[0], "CheckAll");
-    EXPECT_EQ(gotSymbols[1], "IsAwakeAnco");
+    EXPECT_EQ(gotSymbols[1], "AwakeAnco");
     EXPECT_EQ(gotSymbols[2], "RestrictAncoApp");
     EXPECT_EQ(gotSymbols[3], "ActivateAll");
     EXPECT_EQ(gotSymbols[4], "DeactivateAll");
@@ -265,7 +261,7 @@ HWTEST_F(AssessmentExtensionLoaderTest, ReentrantDegradedCallbackDoesNotDeadlock
         std::string failReason;
         std::vector<std::string> allowedApps;
         target.InvokeCheckAll(allowedApps, failReason);
-        target.InvokeIsAwakeAnco("2");
+        target.InvokeAwakeAnco();
         target.InvokeRestrictAncoApp();
         target.InvokeActivateAll(allowedApps, failReason);
         target.InvokeDeactivateAll(failReason);

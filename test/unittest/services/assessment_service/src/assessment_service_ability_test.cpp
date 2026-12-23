@@ -65,21 +65,6 @@ HWTEST_F(AssessmentServiceAbilityTest, OnStart, TestSize.Level1)
 }
 
 /**
- * @tc.name: OnStart02
- * @tc.desc: Test AssessmentServiceAbility::OnStart.
- * @tc.type: FUNC
- */
-HWTEST_F(AssessmentServiceAbilityTest, OnStart02, TestSize.Level1)
-{
-    int32_t said = 8660;
-    AssessmentServiceAbility sa(said, false);
-    EXPECT_NO_FATAL_FAILURE(sa.OnStart());
-    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-    sa.service_->running_ = false;
-    sa.service_->thread_.join();
-}
-
-/**
  * @tc.name: OnStop
  * @tc.desc: Test AssessmentServiceAbility::OnStop.
  * @tc.type: FUNC

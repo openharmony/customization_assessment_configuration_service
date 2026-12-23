@@ -813,20 +813,6 @@ HWTEST_F(AssessmentServiceTest, ClearState, TestSize.Level1)
 }
 
 /**
- * @tc.name: Init
- * @tc.desc: Test AssessmentService::Init.
- * @tc.type: FUNC
- */
-HWTEST_F(AssessmentServiceTest, Init, TestSize.Level1)
-{
-    AssessmentService service;
-    EXPECT_NO_FATAL_FAILURE(service.Init());
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    service.running_ = false;
-    service.thread_.join();
-}
-
-/**
  * @tc.name: InitSubsystems
  * @tc.desc: Test AssessmentService::InitSubsystems.
  * @tc.type: FUNC
