@@ -136,8 +136,9 @@ private:
     void BeginDialogSystemError(const std::string &ticket);
     std::shared_ptr<PowerMgr::RunningLock> powerRunningLocker_;
     bool RestrictScreenOff(bool enable);
-    std::vector<std::string> GetFinalAppList();
+    std::vector<std::string> GetKioskAppList();
     void CleanAndResetKioskStatus();
+    void CloseForegroundFloatingWindow();
 
     static std::mutex mutex_;
     static sptr<AssessmentService> instance_;

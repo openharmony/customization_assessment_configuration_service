@@ -89,7 +89,8 @@ ohos_unittest("AssessmentServiceTest") {
     "window_manager:libdm",
     "power_manager:powermgr_client",
     "player_framework:media_client",
-    "hisysevent:libhisysevent"
+    "hisysevent:libhisysevent",
+    "window_manager:libwm_lite"
   ]
 
   sanitize = {
@@ -168,7 +169,8 @@ ohos_unittest("AssessmentUtilsTest") {
     "window_manager:libdm",
     "power_manager:powermgr_client",
     "player_framework:media_client",
-    "hisysevent:libhisysevent"
+    "hisysevent:libhisysevent",
+    "window_manager:libwm_lite"
   ]
 
   sanitize = {
@@ -247,7 +249,8 @@ ohos_unittest("AssessmentCallbackManagerTest") {
     "window_manager:libdm",
     "power_manager:powermgr_client",
     "player_framework:media_client",
-    "hisysevent:libhisysevent"
+    "hisysevent:libhisysevent",
+    "window_manager:libwm_lite"
   ]
 
   sanitize = {
@@ -326,7 +329,8 @@ ohos_unittest("AssessmentEventManagerTest") {
     "window_manager:libdm",
     "power_manager:powermgr_client",
     "player_framework:media_client",
-    "hisysevent:libhisysevent"
+    "hisysevent:libhisysevent",
+    "window_manager:libwm_lite"
   ]
 
   sanitize = {
@@ -405,7 +409,8 @@ ohos_unittest("AssessmentServiceAbilityTest") {
     "window_manager:libdm",
     "power_manager:powermgr_client",
     "player_framework:media_client",
-    "hisysevent:libhisysevent"
+    "hisysevent:libhisysevent",
+    "window_manager:libwm_lite"
   ]
 
   sanitize = {
@@ -484,7 +489,8 @@ ohos_unittest("AssessmentServiceAppStateCBTest") {
     "window_manager:libdm",
     "power_manager:powermgr_client",
     "player_framework:media_client",
-    "hisysevent:libhisysevent"
+    "hisysevent:libhisysevent",
+    "window_manager:libwm_lite"
   ]
 
   sanitize = {
