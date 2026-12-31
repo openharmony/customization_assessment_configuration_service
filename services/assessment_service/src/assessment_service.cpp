@@ -46,6 +46,7 @@
 #include "assessment_ar_model_manager.h"
 #include "dcas_rtm_pose_npu_model.h"
 #include "nlohmann/json.hpp"
+#include "window_manager_lite.h"
 using json = nlohmann::json;
 
 namespace OHOS {
@@ -936,6 +937,8 @@ void AssessmentService::ConfirmationBeginLockedUnsafe()
         return;
     }
 
+    CloseForegroundFloatingWindow();
+
     if (EnterKioskModeLockedUnsafe() != ERR_OK) {
         cleanUp();
         return;
@@ -1015,7 +1018,7 @@ ErrCode AssessmentService::EnterKioskModeLockedUnsafe()
     TAG_LOGD(AAFwkTag::ASSESSMENT, "Enter assessment retRestrictScreenOff successfully");
 
     EnterExamParam params = BuildEnterExamParamLockUnsafe();
-    std::vector<std::string> whiteAppList = GetFinalAppList();
+    std::vector<std::string> whiteAppList = GetKioskAppList();
     std::shared_ptr<OHOS::AAFwk::AbilityManagerClient> abilityManagerClient
         = OHOS::AAFwk::AbilityManagerClient::GetInstance();
     ErrCode retSetAppList = abilityManagerClient->AddKioskApplicationList(whiteAppList);
@@ -1074,7 +1077,7 @@ ErrCode AssessmentService::ExitKioskModeLockedUnsafe()
     }
 
     TAG_LOGI(AAFwkTag::ASSESSMENT, "assessment exitKioskMode successfully");
-    std::vector<std::string> whiteAppList = GetFinalAppList();
+    std::vector<std::string> whiteAppList = GetKioskAppList();
     ErrCode retDelAppList = abilityManagerClient->DeleteKioskApplicationList(whiteAppList);
     if (retDelAppList != ERR_OK) {
         TAG_LOGW(AAFwkTag::ASSESSMENT, "assement deleteKioskApplicationList failed, %{public}d", retDelAppList);
@@ -1313,7 +1316,7 @@ bool AssessmentService::RestrictScreenOff(bool enable)
     return true;
 }
 
-std::vector<std::string> AssessmentService::GetFinalAppList()
+std::vector<std::string> AssessmentService::GetKioskAppList()
 {
     std::vector<std::string> result = currentConfig_.allowedApps;
     result.insert(result.end(), PRESET_KIOSK_BUNDLE_LIST.begin(), PRESET_KIOSK_BUNDLE_LIST.end());
@@ -1423,6 +1426,32 @@ void AssessmentService::CleanAndResetKioskStatus()
         return;
     }
     TAG_LOGI(AAFwkTag::ASSESSMENT, "exitKioskMode successfully for clean assessment task");
+}
+
+void AssessmentService::CloseForegroundFloatingWindow()
+{
+    OHOS::Rosen::WindowInfoOption opt;
+    opt.windowInfoFilterOption = OHOS::Rosen::WindowInfoFilterOption::FOREGROUND;
+    opt.windowInfoTypeOption   = OHOS::Rosen::WindowInfoTypeOption::WINDOW_META_INFO;
+    std::vector<sptr<OHOS::Rosen::WindowInfo>> infos;
+    auto& windowManagerLite = OHOS::Rosen::WindowManagerLite::GetInstance();
+    auto windowRet = windowManagerLite.ListWindowInfo(opt, infos);
+    if (windowRet != OHOS::Rosen::WMError::WM_OK) {
+        TAG_LOGE(AAFwkTag::ASSESSMENT,
+            "assessment listwindow ret: %{public}d", windowRet);
+    }
+
+    for (auto& info: infos) {
+        if (!info) {
+            continue;
+        }
+        if (info->windowMetaInfo.windowMode == OHOS::Rosen::WindowMode::WINDOW_MODE_FLOATING &&
+            info->windowMetaInfo.windowType == OHOS::Rosen::WindowType::WINDOW_TYPE_APP_MAIN_WINDOW) {
+                auto closeRet = windowManagerLite.CloseTargetFloatWindow(info->windowMetaInfo.bundleName);
+                TAG_LOGI(AAFwkTag::ASSESSMENT, "assessment closewindow bundlename: %{public}s, ret:%{public}d",
+                    info->windowMetaInfo.bundleName.c_str(), closeRet);
+            }
+    }
 }
 }  // namespace AAFwk
 }  // namespace OHOS
